@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Edoş</title>
+  <style>
+    :root{--bg:#0f0f12;--center-size:140px;}
+    html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial}
+    body{background: radial-gradient(1200px 600px at 10% 10%, #1b1320 0%, var(--bg) 30%), var(--bg);overflow:hidden;color:#fff}
+
+    .stage{position:relative;width:100vw;height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+    .target{position:relative;z-index:20;width:var(--center-size);height:var(--center-size);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;backdrop-filter: blur(6px);box-shadow: 0 10px 40px rgba(0,0,0,0.6), inset 0 -6px 18px rgba(255,255,255,0.03);transition: transform .6s ease, opacity .6s ease;}
+    .target .inner{width:86%;height:86%;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));}
+    .target .count{font-weight:700;font-size:20px;color:#fff;opacity:.9}
+
+    .heart{position:absolute;z-index:10;width:34px;height:30px;transform-origin:center;pointer-events:none;opacity:0;will-change:transform,opacity;transition: transform 1.2s cubic-bezier(.18,.9,.32,1), opacity .6s ease, width .2s ease, height .2s ease;filter: drop-shadow(0 6px 10px rgba(0,0,0,0.45));}
+
+    .message{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.95);z-index:100;background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));border-radius:14px;padding:26px 34px;opacity:0;transition:opacity .4s ease, transform .4s cubic-bezier(.2,.9,.3,1);box-shadow: 0 18px 50px rgba(7,7,9,0.6);text-align:center;backdrop-filter: blur(6px);}
+    .message.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
+    .message h1{margin:0;font-size:28px;letter-spacing:0.2px}
+    .message .btns{margin-top:16px;display:flex;gap:14px;justify-content:center;}
+    .message button{background:#ff6fa9;border:none;border-radius:8px;padding:8px 20px;font-size:16px;color:#fff;cursor:pointer;transition:background .3s ease;}
+    .message button:hover{background:#ff4f96;}
+
+    .rose{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(0.5);opacity:0;z-index:200;transition:transform 1s ease, opacity 1s ease;}
+    .rose.show{transform:translate(-50%,-50%) scale(1);opacity:1;}
+    .rose img{width:200px;height:auto;}
+
+    @media (max-width:480px){:root{--center-size:110px}.heart{width:26px;height:22px}.message h1{font-size:20px}.rose img{width:140px}}
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="target" id="target">
+      <div class="inner">
+        <div class="count" id="count">0</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="message" id="message" aria-hidden="true">
+    <h1>edoşummm gözelimm barışdıqq????</h1>
+    <div class="btns">
+      <button id="yesBtn">He</button>
+      <button id="noBtn">Yox</button>
+    </div>
+  </div>
+
+  <div class="rose" id="rose">
+    <img src="https://i.imgur.com/3R9QX2h.png" alt="Rose" />
+  </div>
+
+  <template id="heartTpl">
+    <svg viewBox="0 0 32 30" class="heart-svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+      <path d="M23.6 2.7c-2.4 0-4.3 1.7-5.6 3.3C16.7 4.4 14.8 2.7 12.4 2.7 8.2 2.7 5 6 5 10.4 5 18.3 16 26 16 26s11-7.7 11-15.6c0-4.4-3.2-7.7-3.4-7.7z" />
+    </svg>
+  </template>
+
+  <script>
+    (function(){
+      const stage = document.getElementById('stage');
+      const target = document.getElementById('target');
+      const countEl = document.getElementById('count');
+      const message = document.getElementById('message');
+      const yesBtn = document.getElementById('yesBtn');
+      const noBtn = document.getElementById('noBtn');
+      const rose = document.getElementById('rose');
+      const tpl = document.getElementById('heartTpl');
+
+      const TOTAL = 28;
+      const SPAWN_INTERVAL = 220;
+      const SPEED_MIN = 900;
+      const SPEED_MAX = 1500;
+
+      let spawned = 0;
+      let collected = 0;
+
+      const PINKS = [
+        ['#ffcee7','#ff94d0'],['#ffd7e8','#ff9ad9'],['#ffb6d5','#ff7fc3'],['#ffcbe6','#ff8fd6'],['#ffd6f0','#ff9ee6']
+      ];
+
+      function rect(el){return el.getBoundingClientRect()}
+      function rand(min,max){return Math.random()*(max-min)+min}
+
+      function spawnHeart(){
+        if(spawned >= TOTAL) return;
+        spawned++;
+        const heartWrap = document.createElement('div');
+        heartWrap.className = 'heart';
+        heartWrap.style.opacity = '0';
+        const frag = tpl.content.cloneNode(true);
+        const svg = frag.querySelector('svg');
+        const path = svg.querySelector('path');
+        const c = PINKS[Math.floor(rand(0, PINKS.length))];
+        path.setAttribute('fill', c[0]);
+        svg.setAttribute('width','34');
+        svg.setAttribute('height','30');
+        heartWrap.appendChild(svg);
+        const w = window.innerWidth, h = window.innerHeight;
+        let x = rand(0,w), y = rand(0,h);
+        heartWrap.style.left = x + 'px';
+        heartWrap.style.top = y + 'px';
+        const size = rand(22,42);
+        heartWrap.style.width = size+'px';
+        heartWrap.style.height = (size*0.88)+'px';
+        const duration = rand(SPEED_MIN, SPEED_MAX);
+        stage.appendChild(heartWrap);
+        requestAnimationFrame(()=>{
+          heartWrap.style.opacity = '1';
+          const tRect = rect(target);
+          const tx = tRect.left + tRect.width/2 - size/2 + rand(-30,30);
+          const ty = tRect.top + tRect.height/2 - (size*0.44) + rand(-30,30);
+          heartWrap.style.transitionDuration = duration + 'ms';
+          heartWrap.style.transform = `translate(${tx - x}px, ${ty - y}px) scale(1)`;
+          const rot = rand(-18,18);
+          heartWrap.style.transform += ` rotate(${rot}deg)`;
+        });
+        heartWrap.addEventListener('transitionend', function onEnd(e){
+          if(e.propertyName !== 'transform') return;
+          heartWrap.removeEventListener('transitionend', onEnd);
+          heartWrap.remove();
+          collected++;
+          countEl.textContent = collected;
+          target.style.transform = 'scale(1.06)';
+          setTimeout(()=>{target.style.transform='scale(1)';},220);
+          if(collected >= TOTAL){setTimeout(()=>{showMessage();},500);}
+        });
+      }
+
+      function showMessage(){message.classList.add('show');}
+
+      yesBtn.addEventListener('click',()=>{
+        rose.classList.add('show');
+      });
+
+      noBtn.addEventListener('click',()=>{
+        noBtn.textContent='He';
+      });
+
+      const spawner = setInterval(()=>{
+        spawnHeart();
+        if(spawned >= TOTAL){clearInterval(spawner);}
+      }, SPAWN_INTERVAL);
+    })();
+  </script>
+</body>
+</html>
+
